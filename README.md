@@ -22,7 +22,9 @@ executions produce identical action logs).
   descending target weights, each under the 25% weight cap.
 - **Trend-gated gross exposure**: the median symbol's 12h return sets
   exposure from ~98% (uptrend) down to ~15% (broad downtrend) — in a
-  falling market, mostly holding cash is what beats buy-and-hold.
+  falling market, mostly holding cash is what beats buy-and-hold. The
+  gate de-risks faster than it re-risks: in a 72-bar window, being fully
+  invested through a fall costs more than a 12-bar lag re-entering a rise.
 - **Risk brakes**: a 7% trailing stop per position (only with negative 6h
   momentum, to avoid whipsaw exits) and an equity drawdown brake that
   halves exposure at −10% from peak and exits at −15%, well inside the
