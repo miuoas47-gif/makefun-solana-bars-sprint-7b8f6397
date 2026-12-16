@@ -9,7 +9,10 @@ Strategy, designed for a 72-bar forward window that must beat buy-and-hold:
     with descending weights (each under the 25% weight cap).
   * Gate gross exposure on the market trend (median 12h return): near-full
     in an uptrend, scaled down to ~15% in a broad downtrend, where holding
-    cash is what beats buy-and-hold.
+    cash is what beats buy-and-hold. The gate is deliberately asymmetric:
+    it de-risks faster than it re-risks, because a 72-bar window that falls
+    is lost by being invested, while one that rises is only partly missed
+    by a 12-bar rotation lag.
   * Risk brakes: a 7% trailing stop per position (with negative 6h
     momentum, to avoid whipsaw exits) and an equity drawdown brake well
     inside the 25% guardrail.
@@ -37,6 +40,8 @@ MOVE_FRAC = 0.70            # move 70% toward target each rotation
 TRAIL_STOP = 0.07           # exit 7% below the high since entry ...
 DD_HALVE = 0.10             # equity 10% below peak: halve exposure
 DD_EXIT = 0.15              # equity 15% below peak: exit and stand aside
+# Generous: the modelled slippage is only 5 bps plus pool impact, so this
+# bound mainly guards against a >6% gap between decision close and fill open.
 MAX_SLIPPAGE_BPS = 600
 
 
@@ -127,7 +132,13 @@ class Bot:
         return math.sqrt(sum((r - mean) ** 2 for r in rets) / len(rets))
 
     def score(self, symbol):
-        """Volatility-damped momentum; recent hours weigh most."""
+        """Volatility-damped momentum; recent hours weigh most.
+
+        The 6h leg catches a fresh move, the 12h leg confirms it is not a
+        single-bar spike, and the 24h leg keeps a one-day trend in view.
+        Dividing by recent volatility stops the noisiest memecoin from
+        winning the ranking on variance alone.
+        """
         r6, r12, r24 = self._ret(symbol, 6), self._ret(symbol, 12), self._ret(symbol, 24)
         if r6 is None or r12 is None:
             return None
